@@ -6,7 +6,12 @@
     "postinstall": "node scripts/copy-engine.mjs",
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "app": "npm run build && electron .",
+    "dist:win": "npm run build && electron-builder --win",
+    "dist:linux": "npm run build && electron-builder --linux",
+    "dist": "npm run build && electron-builder --win --linux",
+    "prebuild": "node scripts/copy-engine.mjs"
   },
   "repository": {
     "type": "git",
@@ -17,13 +22,63 @@
     "url": "https://github.com/FelipeFreire-gf/analisadorChess/issues"
   },
   "homepage": "https://github.com/FelipeFreire-gf/analisadorChess#readme",
-  "dependencies": {
-    "chess.js": "^1.4.0",
-    "stockfish": "^19.0.2"
-  },
   "devDependencies": {
+    "chess.js": "^1.4.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "stockfish": "^19.0.2",
     "vite": "^8.4.2"
   },
   "private": true,
-  "license": "GPL-3.0"
+  "license": "GPL-3.0",
+  "main": "electron/main.cjs",
+  "author": {
+    "name": "Felipe Freire"
+  },
+  "build": {
+    "appId": "io.github.felipefreire.analisadorchess",
+    "productName": "Analisador de Xadrez",
+    "artifactName": "AnalisadorXadrez-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Analisador de Xadrez",
+      "license": "LICENSE"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "build/icon.png",
+      "category": "Game",
+      "maintainer": "Felipe Freire",
+      "synopsis": "Analisador de partidas de xadrez com Stockfish",
+      "syncDesktopName": true
+    },
+    "publish": null
+  },
+  "desktopName": "analisador-chess.desktop"
 }
