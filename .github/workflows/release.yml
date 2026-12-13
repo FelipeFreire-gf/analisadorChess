@@ -1,0 +1,65 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            script: dist:win
+          - os: ubuntu-latest
+            script: dist:linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run ${{ matrix.script }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.os }}
+          path: |
+            release/*.exe
+            release/*.deb
+            release/*.AppImage
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Checksums
+        run: cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Analisador de Xadrez ${{ github.ref_name }}
+          files: out/*
+          body: |
+            Versão desktop do Analisador de Partidas de Xadrez, com o Stockfish 19 rodando localmente.
+
+            ## Downloads
+
+            | Sistema | Arquivo |
+            |---|---|
+            | **Windows** (64 bits) | `AnalisadorXadrez-*-win-x64.exe`: instalador |
+            | **Linux** Debian/Ubuntu | `AnalisadorXadrez-*-linux-amd64.deb`: `sudo apt install ./arquivo.deb` |
+            | **Linux** (qualquer distro) | `AnalisadorXadrez-*-linux-x86_64.AppImage`: `chmod +x` e execute |
+
+            > O instalador do Windows não é assinado digitalmente. Se aparecer o aviso do SmartScreen,
+            > clique em **Mais informações → Executar assim mesmo**.
+
+            Os hashes SHA-256 estão em `SHA256SUMS.txt`.
